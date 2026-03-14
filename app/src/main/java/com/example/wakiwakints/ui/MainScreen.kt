@@ -33,6 +33,7 @@ fun MainScreen(
 ) {
     val navController = rememberNavController()
     val isAlarmActive by viewModel.isAlarmActive.collectAsState()
+    var showTimePicker by remember { mutableStateOf(false) }
 
     if (isAlarmActive) {
         GravityChallengeScreen(
@@ -82,15 +83,58 @@ fun MainScreen(
                 modifier = Modifier.padding(innerPadding)
             ) {
                 composable(Screen.Dashboard.route) {
-                    DashboardScreen(viewModel, onStartTestAlarm = { viewModel.setAlarmActive(true) })
+                    DashboardScreen(
+                        viewModel = viewModel, 
+                        onStartTestAlarm = { showTimePicker = true }
+                    )
                 }
                 composable(Screen.History.route) {
                     HistoryScreen(viewModel)
                 }
                 composable(Screen.Settings.route) {
-                    // TODO: Settings Screen
+                    SettingsScreen(viewModel)
                 }
             }
         }
+
+        if (showTimePicker) {
+            AddAlarmDialog(
+                onDismiss = { showTimePicker = false },
+                onAlarmTimeSelected = { hour, minute ->
+                    viewModel.addAlarm(hour, minute)
+                    showTimePicker = false
+                }
+            )
+        }
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AddAlarmDialog(
+    onDismiss: () -> Unit,
+    onAlarmTimeSelected: (Int, Int) -> Unit
+) {
+    val timePickerState = rememberTimePickerState()
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(onClick = { 
+                onAlarmTimeSelected(timePickerState.hour, timePickerState.minute)
+            }) {
+                Text("GUARDAR", color = AccentGreen)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("CANCELAR", color = androidx.compose.ui.graphics.Color.Gray)
+            }
+        },
+        title = { Text("Nueva Alarma", color = androidx.compose.ui.graphics.Color.White) },
+        text = {
+            TimePicker(state = timePickerState)
+        },
+        containerColor = SecondaryDark
+    )
 }

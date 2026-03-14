@@ -2,9 +2,9 @@ package com.example.wakiwakints.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.wakiwakints.data.local.dao.AlarmDao
 import com.example.wakiwakints.data.local.entity.AlarmEntity
 import com.example.wakiwakints.data.local.entity.AlarmHistoryEntity
+import com.example.wakiwakints.data.repository.AlarmRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -12,16 +12,16 @@ import javax.inject.Inject
 
 @HiltViewModel
 class MainViewModel @Inject constructor(
-    private val alarmDao: AlarmDao
+    private val repository: AlarmRepository
 ) : ViewModel() {
 
     private val _isAlarmActive = MutableStateFlow(false)
     val isAlarmActive: StateFlow<Boolean> = _isAlarmActive
 
-    val alarms: StateFlow<List<AlarmEntity>> = alarmDao.getAllAlarms()
+    val alarms: StateFlow<List<AlarmEntity>> = repository.getAllAlarms()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val history: StateFlow<List<AlarmHistoryEntity>> = alarmDao.getAllHistory()
+    val history: StateFlow<List<AlarmHistoryEntity>> = repository.getHistory()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     private val _isSmartModeEnabled = MutableStateFlow(true)
@@ -37,7 +37,19 @@ class MainViewModel @Inject constructor(
 
     fun toggleAlarm(alarm: AlarmEntity) {
         viewModelScope.launch {
-            alarmDao.updateAlarm(alarm.copy(isEnabled = !alarm.isEnabled))
+            repository.updateAlarm(alarm.copy(isEnabled = !alarm.isEnabled))
+        }
+    }
+
+    fun addAlarm(hour: Int, minute: Int) {
+        viewModelScope.launch {
+            repository.insertAlarm(AlarmEntity(hour = hour, minute = minute))
+        }
+    }
+
+    fun deleteAlarm(alarm: AlarmEntity) {
+        viewModelScope.launch {
+            repository.deleteAlarm(alarm)
         }
     }
 
@@ -56,7 +68,7 @@ class MainViewModel @Inject constructor(
                 isAutomatic = false,
                 challengeRating = latency
             )
-            alarmDao.insertHistory(historyEntry)
+            repository.insertHistory(historyEntry)
             _isAlarmActive.value = false
         }
     }
