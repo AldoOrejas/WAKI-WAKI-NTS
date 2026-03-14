@@ -1,0 +1,55 @@
+# Built artifacts
+bin/
+gen/
+out/
+/build
+
+# Gradle
+.gradle/
+build/
+gradle-app.setting
+!gradle-wrapper.jar
+
+# Compile-time generated files
+.generated/
+
+# Local configuration files
+local.properties
+
+# Log files
+*.log
+
+# Android Studio / IntelliJ IDEA
+.idea/
+*.iml
+*.ipr
+*.iws
+.idea/caches
+.idea/libraries
+.idea/modules.xml
+.idea/workspace.xml
+.idea/navEditor.xml
+.idea/assetWizardSettings.xml
+.idea/deploymentTargetDropDown.xml
+
+# Captures
+/captures
+
+# External native builds
+.externalNativeBuild
+.cxx
+
+# OS-specific
+.DS_Store
+Thumbs.db
+
+# Keystores
+*.jks
+*.keystore
+!debug.keystore
+
+# Google Services
+# google-services.json (Keep this if you want to share it, or ignore it for privacy)
+
+# ML Kit Models
+*.tflite
