@@ -19,17 +19,36 @@ import androidx.compose.ui.unit.sp
 import com.example.wakiwakints.ui.theme.AccentGreen
 import com.example.wakiwakints.ui.theme.BoneWhite
 import com.example.wakiwakints.ui.theme.DangerRed
-import com.example.wakiwakints.ui.theme.PureBlack
+import kotlinx.coroutines.delay
+import kotlin.random.Random
 
 @Composable
 fun GravityChallengeScreen(onChallengeComplete: () -> Unit) {
     val context = LocalContext.current
     val sensorManager = remember { context.getSystemService(SensorManager::class.java) }
+    
+    // Inclinación actual detectada por el acelerómetro
     var xTilt by remember { mutableFloatStateOf(0f) }
     var yTilt by remember { mutableFloatStateOf(0f) }
+    
+    // Coordenadas del objetivo que el usuario debe "perseguir"
+    var targetX by remember { mutableFloatStateOf(0f) }
+    var targetY by remember { mutableFloatStateOf(0f) }
+    
     var secondsInCenter by remember { mutableIntStateOf(0) }
     
-    val isCentered = Math.abs(xTilt) < 0.5f && Math.abs(yTilt) < 0.5f
+    // Verificamos si la burbuja está sobre el objetivo (con un margen de error de 0.8f)
+    val isCentered = Math.abs(xTilt - targetX) < 0.8f && Math.abs(yTilt - targetY) < 0.8f
+
+    // Cambia la posición del objetivo aleatoriamente cada 3 segundos
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(3000)
+            // Generamos valores aleatorios para obligar a inclinar el móvil en distintos ángulos
+            targetX = Random.nextFloat() * 14f - 7f
+            targetY = Random.nextFloat() * 14f - 7f
+        }
+    }
 
     DisposableEffect(Unit) {
         val listener = object : SensorEventListener {
@@ -49,16 +68,17 @@ fun GravityChallengeScreen(onChallengeComplete: () -> Unit) {
         }
     }
 
+    // Lógica del contador de progreso
     LaunchedEffect(isCentered) {
         if (isCentered) {
             while (secondsInCenter < 10) {
-                kotlinx.coroutines.delay(1000)
+                delay(1000)
                 secondsInCenter++
             }
             onChallengeComplete()
-        } else {
-            secondsInCenter = 0
         }
+        // El contador no se reinicia a 0 si el objetivo se mueve, 
+        // para que sea un reto de "acumular" tiempo sobre los puntos.
     }
 
     Column(
@@ -67,13 +87,13 @@ fun GravityChallengeScreen(onChallengeComplete: () -> Unit) {
         verticalArrangement = Arrangement.Center
     ) {
         Text(
-            text = "CERO GRAVEDAD",
+            text = "CERO GRAVEDAD DINÁMICO",
             color = BoneWhite,
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold
         )
         Text(
-            text = "Mantén el nivel por ${10 - secondsInCenter}s",
+            text = "¡Persigue el círculo!: ${10 - secondsInCenter}s",
             color = if (isCentered) AccentGreen else DangerRed,
             modifier = Modifier.padding(bottom = 40.dp)
         )
@@ -83,23 +103,28 @@ fun GravityChallengeScreen(onChallengeComplete: () -> Unit) {
             contentAlignment = Alignment.Center
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
-                // Círculo objetivo
+                val centerX = size.width / 2
+                val centerY = size.height / 2
+                
+                // 1. Dibujar el OBJETIVO (A donde hay que llevar la burbuja)
+                val targetOffsetX = (targetX * 20).dp.toPx()
+                val targetOffsetY = (targetY * 20).dp.toPx()
+                
                 drawCircle(
                     color = BoneWhite,
-                    radius = 40.dp.toPx(),
+                    radius = 45.dp.toPx(),
+                    center = Offset(centerX - targetOffsetX, centerY + targetOffsetY),
                     style = Stroke(width = 2.dp.toPx())
                 )
                 
-                // Burbuja de nivel
-                val centerX = size.width / 2
-                val centerY = size.height / 2
-                val offsetX = (xTilt * 20).dp.toPx()
-                val offsetY = (yTilt * 20).dp.toPx()
+                // 2. Dibujar la BURBUJA (Posición actual del móvil)
+                val playerOffsetX = (xTilt * 20).dp.toPx()
+                val playerOffsetY = (yTilt * 20).dp.toPx()
                 
                 drawCircle(
                     color = if (isCentered) AccentGreen else DangerRed,
                     radius = 20.dp.toPx(),
-                    center = Offset(centerX - offsetX, centerY + offsetY)
+                    center = Offset(centerX - playerOffsetX, centerY + playerOffsetY)
                 )
             }
         }

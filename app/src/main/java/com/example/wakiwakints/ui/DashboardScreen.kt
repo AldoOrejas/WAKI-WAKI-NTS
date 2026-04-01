@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.wakiwakints.data.local.entity.AlarmEntity
 import com.example.wakiwakints.ui.theme.*
+import java.util.Calendar
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -31,6 +32,20 @@ fun DashboardScreen(
 ) {
     val alarms by viewModel.alarms.collectAsState()
     val isSmartMode by viewModel.isSmartModeEnabled.collectAsState()
+
+    // Lógica para encontrar la PRÓXIMA alarma activa
+    val nextAlarm = alarms
+        .filter { it.isEnabled }
+        .sortedWith(compareBy({ it.hour }, { it.minute }))
+        .firstOrNull { alarm ->
+            val now = Calendar.getInstance()
+            val alarmTime = Calendar.getInstance().apply {
+                set(Calendar.HOUR_OF_DAY, alarm.hour)
+                set(Calendar.MINUTE, alarm.minute)
+                set(Calendar.SECOND, 0)
+            }
+            alarmTime.after(now)
+        } ?: alarms.filter { it.isEnabled }.minByOrNull { it.hour * 60 + it.minute }
 
     Scaffold(
         floatingActionButton = {
@@ -55,7 +70,7 @@ fun DashboardScreen(
                 Spacer(modifier = Modifier.height(40.dp))
                 
                 Text(
-                    text = if (alarms.isEmpty()) "--:--" else String.format(Locale.getDefault(), "%02d:%02d", alarms.first().hour, alarms.first().minute),
+                    text = if (nextAlarm == null) "--:--" else String.format(Locale.getDefault(), "%02d:%02d", nextAlarm.hour, nextAlarm.minute),
                     fontSize = 80.sp,
                     fontWeight = FontWeight.Bold,
                     color = BoneWhite,

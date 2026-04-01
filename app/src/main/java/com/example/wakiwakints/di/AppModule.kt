@@ -2,6 +2,7 @@ package com.example.wakiwakints.di
 
 import android.content.Context
 import androidx.room.Room
+import com.example.wakiwakints.core.util.AlarmScheduler
 import com.example.wakiwakints.data.local.AppDatabase
 import com.example.wakiwakints.data.local.dao.AlarmDao
 import dagger.Module
@@ -35,5 +36,11 @@ object AppModule {
     @Singleton
     fun provideAlarmDao(database: AppDatabase): AlarmDao {
         return database.alarmDao()
+    }
+
+    @Provides
+    @Singleton
+    fun provideAlarmScheduler(@ApplicationContext context: Context): AlarmScheduler {
+        return AlarmScheduler(context)
     }
 }

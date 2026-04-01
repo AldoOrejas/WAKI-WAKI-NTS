@@ -15,7 +15,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.example.wakiwakints.ui.challenge.CodeCopyistChallengeScreen
 import com.example.wakiwakints.ui.challenge.GravityChallengeScreen
+import com.example.wakiwakints.ui.challenge.LightChallengeScreen
 import com.example.wakiwakints.ui.history.HistoryScreen
 import com.example.wakiwakints.ui.theme.AccentGreen
 import com.example.wakiwakints.ui.theme.SecondaryDark
@@ -26,6 +28,8 @@ sealed class Screen(val route: String, val label: String, val icon: androidx.com
     data object Settings : Screen("settings", "Ajustes", Icons.Default.Settings)
 }
 
+enum class ChallengeType { GRAVITY, CODE, LIGHT }
+
 @Composable
 fun MainScreen(
     viewModel: MainViewModel = hiltViewModel(),
@@ -34,14 +38,52 @@ fun MainScreen(
     val navController = rememberNavController()
     val isAlarmActive by viewModel.isAlarmActive.collectAsState()
     var showTimePicker by remember { mutableStateOf(false) }
+    
+    // Estado para el reto aleatorio actual
+    var activeChallenge by remember { mutableStateOf<ChallengeType?>(null) }
+    // Guardamos el momento de inicio para el historial
+    var challengeStartTime by remember { mutableLongStateOf(0L) }
 
-    if (isAlarmActive) {
-        GravityChallengeScreen(
-            onChallengeComplete = {
-                onStopAlarm()
-                viewModel.completeChallenge("GRAVITY", System.currentTimeMillis() - 10000)
+    // Lógica para elegir un reto al azar cuando la alarma se activa
+    LaunchedEffect(isAlarmActive) {
+        if (isAlarmActive) {
+            if (activeChallenge == null) {
+                activeChallenge = ChallengeType.entries.random()
+                challengeStartTime = System.currentTimeMillis()
             }
-        )
+        } else {
+            activeChallenge = null
+        }
+    }
+
+    if (isAlarmActive && activeChallenge != null) {
+        when (activeChallenge) {
+            ChallengeType.GRAVITY -> {
+                GravityChallengeScreen(
+                    onChallengeComplete = {
+                        onStopAlarm()
+                        viewModel.completeChallenge("GRAVITY", challengeStartTime)
+                    }
+                )
+            }
+            ChallengeType.CODE -> {
+                CodeCopyistChallengeScreen(
+                    onChallengeComplete = {
+                        onStopAlarm()
+                        viewModel.completeChallenge("CODE", challengeStartTime)
+                    }
+                )
+            }
+            ChallengeType.LIGHT -> {
+                LightChallengeScreen(
+                    onChallengeComplete = {
+                        onStopAlarm()
+                        viewModel.completeChallenge("LIGHT", challengeStartTime)
+                    }
+                )
+            }
+            else -> {}
+        }
     } else {
         Scaffold(
             bottomBar = {
